@@ -3,7 +3,7 @@
 <title>Digital Building Bonsai</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta charset="utf-8">
-<meta name="description" content="ビルを盆栽のように育てる作品。約1週間かけて育ち、線を引いて剪定できる。">
+<meta name="description" content="ビルを盆栽のように育てる作品。Grow+で育ち、線を引いて剪定できる。">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -120,7 +120,7 @@ function envOK(b){if(!T.env)return true;const E=T.env;if(T.wild){if(T.wild===2)r
   if(b.hero||b.mega||b.sov||b.big){let n=0,k=0;for(let c=b.x;c<b.x+b.w;c++)for(let r=b.y;r<b.y+b.h;r++){k++;if(envIn(c,r,0.8))n++}return n>=k*(b.big?0.55:0.7)}
   for(let c=b.x;c<b.x+b.w;c++)for(let r=b.y;r<b.y+b.h;r++)if(!envIn(c,r,strict))return false;return true}
 
-const ck=(c,r)=>c+','+r;let SIMT=0,INSTEP=false,BOOSTB=false;const PLANTS=new Set(['tree','pine','palm','cactus','shrub']);
+const ck=(c,r)=>c+','+r;let INSTEP=false;const PLANTS=new Set(['tree','pine','palm','cactus','shrub']);
 function inBounds(x,y,w,h){if(y<0||y+h>MAXR)return false;for(let c=x;c<x+w;c++){if(c<-MAXL||c>MAXRC)return false;if(y===0&&Math.abs(c)>POT)return false}return true}
 function free(x,y,w,h){for(let c=x;c<x+w;c++)for(let r=y;r<y+h;r++)if(T.occ.has(ck(c,r)))return false;return true}
 function rectScreen(x,y,w,h){return{l:CX+(x-0.5)*U,r:CX+(x+w-0.5)*U,t:G-(y+h)*V,b:G-y*V}}
@@ -129,7 +129,7 @@ function segHitsRect(s,R){const pts=[[s.x0,s.y0],[s.x1,s.y1]];const inside=([px,
 function segX(a,b,c,d,e,f,g,h){const o=(p,q,r,s,t,u)=>Math.sign((r-p)*(u-q)-(s-q)*(t-p));return o(a,b,c,d,e,f)!==o(a,b,c,d,g,h)&&o(e,f,g,h,a,b)!==o(e,f,g,h,c,d)}
 function wired(x,y,w,h){const R=rectScreen(x,y,w,h);return T.wires.some(s=>segHitsRect(s,R))}
 function can(x,y,w,h){return inBounds(x,y,w,h)&&free(x,y,w,h)&&!wired(x,y,w,h)}
-function place(b){b.id=++T.id;b.born=now;b.t0=b.t0||Date.now();if(INSTEP){b.bud=1;b.budStart=SIMT||Date.now();b.budDur=BOOSTB?rnd(3500,7000):INTERVAL*rnd(1.6,4.4)}b.deco=[];b.wt=b.wt||pick(WT);T.blocks.set(b.id,b);for(let c=b.x;c<b.x+b.w;c++)for(let r=b.y;r<b.y+b.h;r++)T.occ.set(ck(c,r),b.id);return b}
+function place(b){b.id=++T.id;b.born=now;b.t0=b.t0||Date.now();if(INSTEP){b.bud=1;b.budStart=Date.now();b.budDur=rnd(3500,7000)}b.deco=[];b.wt=b.wt||pick(WT);T.blocks.set(b.id,b);for(let c=b.x;c<b.x+b.w;c++)for(let r=b.y;r<b.y+b.h;r++)T.occ.set(ck(c,r),b.id);return b}
 let townMode=false;function groundRow(c){return townMode||Math.abs(c)<=POT?0:-1}
 function reach(c,y,sup){const g=groundRow(c);for(let r=y-1;r>=Math.max(g,y-PMAX);r--){const o=T.occ.get(ck(c,r));if(o)return(!sup||sup.has(o))?r+1:null}return y-g<=PMAX?g:null}
 function pilOK(b){return b.pil!=null&&reach(b.pil,b.y,null)!==null}
@@ -257,11 +257,11 @@ const fallOff=f=>{const t=now-f.s;return t*t*V*9};
 const easeOut=t=>1-Math.pow(1-clamp(t),3),easeIn=t=>Math.pow(clamp(t),2);
 const bounce=t=>{t=clamp(t);const n=7.5625,d=2.75;if(t<1/d)return n*t*t;if(t<2/d)return n*(t-=1.5/d)*t+.75;if(t<2.5/d)return n*(t-=2.25/d)*t+.9375;return n*(t-=2.625/d)*t+.984375};
 const elastic=t=>{t=clamp(t);return t===0?0:t===1?1:Math.pow(2,-9*t)*Math.sin((t*10-0.75)*2*Math.PI/3)+1};
-const SKY=[[0,'#03050B','#0A1020'],[5,'#03050B','#0A1020'],[6.5,'#33479A','#EFA98A'],[9,'#1F45B8','#5C86DE'],[16.5,'#1F45B8','#5C86DE'],[18.3,'#2B2D7C','#E9826B'],[19.8,'#03050B','#0A1020'],[24,'#03050B','#0A1020']];
 const hx=c=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)),mix=(a,b,t)=>'rgb('+hx(a).map((v,i)=>Math.round(v+(hx(b)[i]-v)*t)).join(',')+')';
 let STARS=null;
-function skyNow(){const d=new Date(),h=d.getHours()+d.getMinutes()/60;let i=0;while(i<SKY.length-2&&SKY[i+1][0]<=h)i++;const a=SKY[i],b=SKY[i+1],t=(h-a[0])/((b[0]-a[0])||1);
-  const night=h<5.5||h>19.8?1:h<6.5?(6.5-h):h>18.8?(h-18.8):0;return{top:mix(a[1],b[1],t),bot:mix(a[2],b[2],t),night:Math.max(0,Math.min(1,night))}}
+/* fixed daytime: the page no longer follows the clock */
+const DAY={top:'#1F45B8',bot:'#5C86DE',night:0},DAY_HOUR=11;
+function skyNow(){return DAY}
 const PPL_IN='#4F6BB8',PPL_OUT='#232120';
 function hsh(a,b){let h=(a*374761393+b*668265263)>>>0;h=(h^(h>>>13))*1274126177>>>0;return((h^(h>>>16))>>>0)/4294967296}
 /* scale figures in the manner of architectural entourage: tall (8 heads), flat, slightly tapered, a few dress types */
@@ -461,7 +461,7 @@ function solidFace(h,b,R,zf,mat){if(b.mega)return megaEye(h,b,R,zf,mat);if(b.sov
   else{const s=Math.min(1,VW)*0.32,cx=(x0+x1)/2+((b.id%3)-1)*0.25,cy=y0+(y1-y0)*0.58;box(cx-s/2,cx+s/2,cy-s/2,cy+s/2,zf-0.06,zf+0.004,M.kr)}}
 function stepsShape(pts){const s=new THREE.Shape();pts.forEach(([x,y],i)=>i?s.lineTo(x,y):s.moveTo(x,y));s.closePath();return s}
 
-/* ---------- buds: a new room grows out of the spot where it touches the building, piece by piece, over real hours ---------- */
+/* ---------- buds: a new room grows out of the spot where it touches the building, piece by piece, over a few seconds ---------- */
 function growSide(b){const p=T.blocks.get(b.parent);if(!p)return 'up';if(p.y+p.h<=b.y)return 'up';if(p.y>=b.y+b.h)return 'down';if(p.x+p.w<=b.x)return 'right';if(p.x>=b.x+b.w)return 'left';return 'up'}
 // the room's own materials are cloned with clipping planes that sweep out smoothly from the face touching the building:
 // the skeleton (slabs, frames, walls) leads and the glass, interior and lights follow a little behind
@@ -665,14 +665,7 @@ function shrubBuild(g,h,b,R){const rr=mkRand(b.id),o=h.o(),cx=(R.x0+R.x1)/2-o.x,
   instCards(g,LEAFGEO,GRASS,grass,false);
   const moss=new THREE.Mesh(new THREE.SphereGeometry(1,24,8,0,Math.PI*2,0,Math.PI/2),new THREE.MeshStandardMaterial({color:'#55682f',roughness:1,map:concTex}));moss.scale.set(hw,0.04,0.28);moss.position.set(cx,y0+0.01,z);g.add(moss)}
 /* ---------- weathering: moss creeps along ledges and ivy hangs down as each room ages in real days ---------- */
-const AGE_DAY=()=>864e5/SPEED;
-const WALLY=new Set(['root','trunk','node','leaf','branch','pane','block','gstair','bridge']);
-function ageOf(b){const t0=b.t0||planted||Date.now();return Math.max(0,(Date.now()-t0)/AGE_DAY())}
-function ageStage(b){if(!WALLY.has(b.role))return 0;return Math.min(16,Math.floor(ageOf(b)*2))/2}
-const stainTex=canvasTex(256,(q,n)=>{q.clearRect(0,0,n,n);const R=Math.random;for(let i=0;i<70;i++){const x=R()*n,y=R()*n*0.35,r=8+R()*40,gr=q.createRadialGradient(x,y,0,x,y,r);gr.addColorStop(0,'rgba(70,100,40,.55)');gr.addColorStop(1,'rgba(70,100,40,0)');q.fillStyle=gr;q.fillRect(x-r,y-r,2*r,2*r)}
-  for(let i=0;i<140;i++){const x=R()*n,l=10+R()*R()*n*0.9,w=1+R()*5,gr=q.createLinearGradient(0,0,0,l);gr.addColorStop(0,'rgba(55,80,35,.5)');gr.addColorStop(1,'rgba(55,80,35,0)');q.fillStyle=gr;q.fillRect(x,0,w,l)}},true);
-function mossStain(g,h,b,R,zf,amt){const o=h.o(),w=R.x1-R.x0,hh=Math.min(R.y1-R.y0,1.4),m=new THREE.Mesh(new THREE.PlaneGeometry(w,hh),new THREE.MeshStandardMaterial({map:stainTex,transparent:true,opacity:Math.min(0.95,0.25+amt*0.8),depthWrite:false,roughness:1,polygonOffset:true,polygonOffsetFactor:-2}));
-  m.position.set((R.x0+R.x1)/2-o.x,R.y1-o.y-hh/2-0.02,zf+0.16);m.userData.noShadow=true;g.add(m)}
+const ageStage=()=>0;/* rooms do not age */
 function agingBuild(g,h,b,R,zf){const st=ageStage(b);if(st<=0)return;const rr=mkRand(b.id*13+5),o=h.o(),x0=R.x0-o.x,x1=R.x1-o.x,top=R.y1-o.y,bot=R.y0-o.y,z=zf+0.3,cards=[];
   // moss: from day ~1, patches along the top ledge and the floor line, spreading with age
   const mossStart=0.5+hash(b.id,810)*2,mossAmt=Math.max(0,Math.min(1,(st-mossStart)/4));
@@ -752,9 +745,9 @@ function frameCam(){if(!BASE||!T)return;fitShadow();if(CAMLOCK)return;const t=fr
   if(!camState)camState={U:t.U,CX:t.CX};else{const a=1-Math.exp(-dt*0.9);camState.U+=(t.U-camState.U)*a;camState.CX+=(t.CX-camState.CX)*a}
   U=camState.U;V=U*1.22;G=BASE.floorY-FR*V;CX=camState.CX;applyCam();const pr=Math.max(0.75,Math.min(2,devicePixelRatio||1)*0.62);if(Math.abs(renderer.getPixelRatio()-pr)>0.01)renderer.setPixelRatio(pr)}
 
-/* --- per-frame: sync meshes to the model, animate growth pop-in, falls, cab, smoke, clock; light by the real clock --- */
+/* --- per-frame: sync meshes to the model, animate growth pop-in, falls, cab, smoke, clock; fixed daytime light --- */
 let skyKey='';
-function lightByTime(){const d=new Date(),hf=d.getHours()+d.getMinutes()/60,s=skyNow(),key=s.top+s.night.toFixed(2)+Math.floor(hf*12);if(key===skyKey)return;skyKey=key;scene.background=new THREE.Color(s.top);const n=s.night,h=d.getHours();
+function lightByTime(){const hf=DAY_HOUR,s=skyNow(),key=s.top+s.night.toFixed(2)+Math.floor(hf*12);if(key===skyKey)return;skyKey=key;scene.background=new THREE.Color(s.top);const n=s.night,h=DAY_HOUR;
   const t=clamp((hf-5.5)/13.5),el=Math.sin(Math.PI*t),az=-Math.cos(Math.PI*t);
   if(n<0.6){sun.position.set(az*12,3+el*11,3.2+el*1.6)}else{sun.position.set(10,8.5,3.4)}const low=1-el;
   const dusk=(h>=16&&h<20)||(h>=5&&h<8);sun.intensity=(10.5+low*1.5)*(1-n)+2.2*n;sun.color.set(n>0.5?'#8ea6ff':dusk?'#ffb98a':'#fff2de');hemi.intensity=(0.13-low*0.06)*(1-n)+0.015*n;hemi.color.set(n>0.5?'#4a5ca8':dusk?'#7b6fc8':'#7d98e8');
@@ -775,7 +768,7 @@ function edgeTint(){const t=performance.now();if(t-tintT<1500)return;tintT=t;con
 function anim(g,b){const u=g.userData;animWalkers(g);if(u.cab){const c=u.cab.userData.cab,t=0.5+0.5*Math.sin(now*0.5+c.ph);u.cab.position.y=0.05+VW*0.31+c.span*t}
   if(u.fans)u.fans.forEach(f=>f.rotation.y=now*9);if(u.dish)u.dish.rotation.z=-0.55+Math.PI+0.08*Math.sin(now*0.25+b.id);
   if(u.puffs)u.puffs.forEach(p=>{const q=p.userData.puff,ph=((now*0.12+q.k/6+b.id*0.137)%1),r=(0.08+ph*0.22),a=ph<.1?ph/.1:ph>.55?Math.max(0,1-(ph-.55)/.45):1;p.position.set(ph*ph*0.7+Math.sin(ph*5+q.k)*0.06,q.y-g.position.y+ph*VW*1.6+(rectW(b).y0),-0.3);p.position.y=(q.y-rectW(b).y0)+ph*VW*1.6;p.scale.setScalar(Math.max(1e-3,r*a))});
-  if(u.hands){const d=new Date(),hh=d.getHours()%12+d.getMinutes()/60,mm=d.getMinutes()+d.getSeconds()/60,ss=d.getSeconds();u.hands.forEach(m=>{const a=m.userData.hand==='h'?hh/12:m.userData.hand==='m'?mm/60:ss/60;m.rotation.z=-a*Math.PI*2})}}
+  if(u.hands){const hh=10+10/60,mm=10,ss=35;u.hands.forEach(m=>{const a=m.userData.hand==='h'?hh/12:m.userData.hand==='m'?mm/60:ss/60;m.rotation.z=-a*Math.PI*2})}}
 const STAR3=[];let nzKey='',grainT=0,GR=null;function drawNoise(){const c=document.getElementById('nz'),d=devicePixelRatio||1,s=skyNow();
   if(!GR){GR=[];const n=256;for(let f=0;f<6;f++){const g=document.createElement('canvas');g.width=g.height=n;const q=g.getContext('2d'),im=q.createImageData(n,n);for(let i=0;i<n*n;i++){const v=Math.random()*255|0,a=Math.random()<.5?0:(Math.random()*46|0);im.data[i*4]=v;im.data[i*4+1]=v;im.data[i*4+2]=v;im.data[i*4+3]=a}q.putImageData(im,0,0);
     const cols=['0,161,228','230,12,128','255,237,0'];for(let i=0;i<n*n*0.012;i++){q.fillStyle=`rgba(${cols[(Math.random()*3)|0]},${(0.12+Math.random()*0.2).toFixed(2)})`;q.fillRect((Math.random()*n)|0,(Math.random()*n)|0,1,1)}GR.push(g)}}
@@ -786,17 +779,13 @@ function drawOverlay(){drawNoise();ovX.canvas.style.visibility=line?'visible':'h
 init3d();
 
 
-/* ---------- slow growth: one building takes about a week; saved and caught up while closed ---------- */
-const SPEED=(()=>{try{return Math.max(1,+new URLSearchParams(location.search).get('speed')||1)}catch(e){return 1}})();
-const STEPS=110,INTERVAL=7*24*3600*1000/STEPS/SPEED,SKEY='dbb_tree_v1';
-let planted=Date.now(),lastGrow=Date.now();
-function saveTree(){try{localStorage.setItem(SKEY,JSON.stringify({t:{...T,blocks:[...T.blocks.values()].map(b=>{const o={...b};delete o.fall;delete o.fired;return o}),occ:null,falling:null},planted,lastGrow}))}catch(e){}}
+/* ---------- growth only by Grow+; the tree is saved ---------- */
+const SKEY='dbb_tree_v1';
+function saveTree(){try{localStorage.setItem(SKEY,JSON.stringify({t:{...T,blocks:[...T.blocks.values()].map(b=>{const o={...b};delete o.fall;delete o.fired;return o}),occ:null,falling:null}}))}catch(e){}}
 function loadTree(){try{const d=JSON.parse(localStorage.getItem(SKEY)||'null');if(!d||!d.t||!Array.isArray(d.t.blocks))return false;const t=d.t,blocks=new Map(),occ=new Map();
-  t.blocks.forEach(b=>{b.born=-1e9;(b.deco||[]).forEach(x=>x.born=-1e9);blocks.set(b.id,b);for(let c=b.x;c<b.x+b.w;c++)for(let r=b.y;r<b.y+b.h;r++)occ.set(ck(c,r),b.id)});
-  T={...t,blocks,occ,falling:[]};planted=d.planted||Date.now();lastGrow=d.lastGrow||Date.now();return true}catch(e){return false}}
-function catchUp(){let n=0;while(Date.now()-lastGrow>=INTERVAL&&n<300){SIMT=lastGrow;step();lastGrow+=INTERVAL;n++}
-  if(n>1){T.blocks.forEach(b=>{b.born=-1e9;(b.deco||[]).forEach(d=>d.born=-1e9)})}if(Date.now()-lastGrow>=INTERVAL)lastGrow=Date.now();if(n)saveTree();return n}
-const p2=n=>String(n).padStart(2,'0'),statusEl=document.getElementById('status');
+  t.blocks.forEach(b=>{b.born=-1e9;b.bud=0;(b.deco||[]).forEach(x=>x.born=-1e9);blocks.set(b.id,b);for(let c=b.x;c<b.x+b.w;c++)for(let r=b.y;r<b.y+b.h;r++)occ.set(ck(c,r),b.id)});
+  T={...t,blocks,occ,falling:[]};return true}catch(e){return false}}
+const statusEl=document.getElementById('status');
 /* ---------- population: each habitable room holds a fixed number of residents; pruning removes them ---------- */
 const LIVE={leaf:4,branch:4,pane:4,trunk:3,node:3,block:3,saw:3,gable:3,mansard:3,root:2};
 function residents(b){if(b.bud)return 0;const k=LIVE[b.role];return k?b.w*b.h*k+(b.id%3):0}
@@ -808,10 +797,8 @@ function popTick(dt){const target=population();if(popShown===null){popShown=popL
   const diff=target-popShown;popShown=Math.abs(diff)<0.5?target:popShown+diff*Math.min(1,dt*(diff<0?6:3));
   const t=Math.round(popShown).toLocaleString('en-US');if(t!==popTxt){popTxt=t;popNum.textContent=t}}
 const STYLE_NAME={chokkan:['Chokkan','直幹'],shakan:['Shakan','斜幹'],moyogi:['Moyogi','模様木'],fuki:['Fukinagashi','吹き流し']};
-function status(){const sn=STYLE_NAME[T.style]||STYLE_NAME.chokkan;const day=Math.floor((Date.now()-planted)/864e5)+1,rooms=T.blocks.size;
-  if(T.done){statusEl.innerHTML=`${sn[0]} · Day ${day} · Complete<small>${sn[1]}・${day}日目・完成</small>`;return}
-  const left=Math.max(0,INTERVAL-(Date.now()-lastGrow))/1000,h=Math.floor(left/3600),m=Math.floor(left%3600/60),sec=Math.floor(left%60);
-  statusEl.innerHTML=`${sn[0]} · Day ${day} · Next ${p2(h)}:${p2(m)}:${p2(sec)}<small>${sn[1]}・${day}日目</small>`}
+function status(){const sn=STYLE_NAME[T.style]||STYLE_NAME.chokkan;
+  statusEl.innerHTML=T.done?`${sn[0]} · Complete<small>${sn[1]}・完成</small>`:`${sn[0]}<small>${sn[1]}</small>`}
 
 /* ---------- input ---------- */
 const nav=document.querySelector('nav');
@@ -827,13 +814,11 @@ C.addEventListener('pointercancel',()=>{line=null});
 
 let last=performance.now();
 function loop(t){const dt=Math.min(0.05,(t-last)/1000);last=t;now+=dt;
-  const due=Date.now()-lastGrow;if(due>=INTERVAL*2)catchUp();else if(due>=INTERVAL){SIMT=lastGrow;step();lastGrow+=INTERVAL;saveTree()}
   draw();popTick(dt);requestAnimationFrame(loop)}
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)catchUp()});
-fit();if(!loadTree()){newTree();planted=lastGrow=Date.now();saveTree()}else catchUp();fit();
+fit();if(!loadTree()){newTree();saveTree()}fit();
 setInterval(status,1000);status();hint('Draw a line to prune','線を引いて剪定');requestAnimationFrame(loop);
 ['dblclick','gesturestart','gesturechange'].forEach(t=>document.addEventListener(t,e=>e.preventDefault(),{passive:false}));
 let lastTap=0;document.addEventListener('touchend',e=>{const t=performance.now();if(t-lastTap<350&&e.target.id!=='boost')e.preventDefault();lastTap=t},{passive:false});
-document.getElementById('boost').addEventListener('click',e=>{e.stopPropagation();if(T.done)return;const n0=T.blocks.size;let k=0;SIMT=Date.now();BOOSTB=true;while(T.blocks.size<=n0&&!T.done&&k<80){step();k++}BOOSTB=false;saveTree()});
+document.getElementById('boost').addEventListener('click',e=>{e.stopPropagation();if(T.done)return;const n0=T.blocks.size;let k=0;while(T.blocks.size<=n0&&!T.done&&k<80){step();k++}saveTree();status()});
 window.__dbb={get T(){return T},get sc(){return {scene,sun,hemi,renderer,cam,fit,saveTree}},step,newTree,cutLine,rectScreen,setNow:v=>{now=v},lockCam:v=>{CAMLOCK=v},draw,THREE};
 </script>
