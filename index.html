@@ -63,7 +63,7 @@ html,body,#stage,canvas,button{touch-action:manipulation;-webkit-user-select:non
   <span id="status" aria-live="off"></span>
   <span id="hint"></span>
 </footer>
-<div id="tst"><button id="tilt" type="button" hidden aria-pressed="false" aria-label="視点を切り替える">View · Front <small>正面</small></button><button id="boost" type="button" aria-label="成長促進剤：モチーフを1つ増やす">Grow+ <small>成長促進剤</small></button></div>
+<div id="tst"><button id="boost" type="button" aria-label="成長促進剤：モチーフを1つ増やす">Grow+ <small>成長促進剤</small></button></div>
 <script type="importmap">{"imports":{"three":"https://cdnjs.cloudflare.com/ajax/libs/three.js/0.180.0/three.module.min.js"}}</script>
 <script type="module">
 import * as THREE from 'three';
@@ -748,37 +748,9 @@ let CAMLOCK=false;let shKey='';function fitShadow(){let x0=-1.5,x1=1.5,y1=2;T.bl
   const cx=(x0+x1)/2,cy=(FLW+y1)/2,hw=(x1-x0)/2+3,hh=(y1-FLW)/2+3,d=sun.position.clone().sub(sun.target.position).normalize();
   sun.target.position.set(cx,cy,-0.5);sun.position.copy(sun.target.position).addScaledVector(d,30);sun.target.updateMatrixWorld();
   const r=Math.max(hw,hh)*1.15;Object.assign(sun.shadow.camera,{left:-r,right:r,top:r,bottom:-r,near:1,far:70});sun.shadow.camera.updateProjectionMatrix()}
-/* ---------- view modes: front, high angle, drone rising from pot to crown, drone circling. On phones the device tilt adds a small sway ---------- */
-const VIEWS=[['Front','正面'],['Angle','斜め上から'],['Rise','ドローン上昇'],['Orbit','ドローン周回']];
-const TILT={k:0,b0:null,g0:null,x:0,y:0,tx:0,ty:0,MAX:4*Math.PI/180,piv:new THREE.Vector3(),q:new THREE.Quaternion(),e:new THREE.Euler(0,0,0,'YXZ'),gyro:false};
-const VIEW={mode:0,t0:0,p:0,yw:0,z:1,dx:0,dy:0};
-function onOrient(ev){if(ev.beta==null)return;let b=ev.beta,g=ev.gamma;const ang=(screen.orientation&&screen.orientation.angle)||window.orientation||0;
-  if(ang===90){[b,g]=[-g,b]}else if(ang===-90||ang===270){[b,g]=[g,-b]}
-  if(TILT.b0==null){TILT.b0=b;TILT.g0=g}TILT.b0+=(b-TILT.b0)*0.004;TILT.g0+=(g-TILT.g0)*0.004;
-  const k=Math.PI/180*0.6;TILT.ty=Math.max(-TILT.MAX,Math.min(TILT.MAX,(g-TILT.g0)*k));TILT.tx=Math.max(-TILT.MAX,Math.min(TILT.MAX,(b-TILT.b0)*k))}
-const sm=t=>t*t*(3-2*t);
-function applyView(){const t=(performance.now()-VIEW.t0)/1000,m=VIEW.mode,c0x=(W/2-CX)/U,c0y=(G-H/2)/U;
-  let x0=0,x1=0,y1=1;T.blocks.forEach(b=>{x0=Math.min(x0,b.x-0.5);x1=Math.max(x1,b.x+b.w-0.5);y1=Math.max(y1,(b.y+b.h)*VW)});
-  let p=0,yw=0,z=1,cx=c0x,cy=c0y;
-  if(m===1){p=0.36;yw=-0.14;z=0.94}
-  else if(m===2){z=2.4;const hh=H/(2*U*z),T1=16,k=sm(Math.min(1,(t%(T1+3))/T1));cy=(FLW+hh*0.85)+(Math.max(FLW+hh*0.85,y1-hh*0.55)-(FLW+hh*0.85))*k;cx=(x0+x1)/2*0.6+Math.sin(t*0.4)*0.6;p=-0.1+0.36*k;yw=0.12*Math.sin(t*0.3)}
-  else if(m===3){z=1.12;yw=0.62*Math.sin(t*0.33);p=0.2+0.06*Math.sin(t*0.21)}
-  const tn=performance.now()/1000,dt=Math.min(0.25,Math.max(0,tn-(VIEW.lt||tn)));VIEW.lt=tn;const a=1-Math.exp(-dt*2.2);VIEW.p+=(p-VIEW.p)*a;VIEW.yw+=(yw-VIEW.yw)*a;VIEW.z+=(z-VIEW.z)*a;const cyc=m===2?Math.floor(t/19):-1;if(m===2&&VIEW.cyc!=null&&cyc!==VIEW.cyc&&cyc>0){VIEW.dx=cx-c0x;VIEW.dy=cy-c0y;VIEW.p=p}VIEW.cyc=cyc;VIEW.dx+=(cx-c0x-VIEW.dx)*Math.min(1,a*1.4);VIEW.dy+=(cy-c0y-VIEW.dy)*Math.min(1,a*1.4);const vx=c0x+VIEW.dx,vy=c0y+VIEW.dy;
-  const g=m>0&&TILT.gyro?1:0;TILT.x+=(TILT.tx*g-TILT.x)*0.12;TILT.y+=(TILT.ty*g-TILT.y)*0.12;
-  TILT.piv.set(vx,vy,-0.5);TILT.e.set(VIEW.p-TILT.x,VIEW.yw+TILT.y,0);TILT.q.setFromEuler(TILT.e);
-  const off=new THREE.Vector3(-TILT.piv.x,-TILT.piv.y,100-TILT.piv.z).applyQuaternion(TILT.q);cam.position.copy(TILT.piv).add(off);cam.quaternion.copy(TILT.q);
-  const hw=W/(2*U*VIEW.z),hh=H/(2*U*VIEW.z);cam.left=vx-hw;cam.right=vx+hw;cam.top=vy+hh;cam.bottom=vy-hh;cam.updateProjectionMatrix()}
-function setupView(){const bt=document.getElementById('tilt');if(!bt)return;bt.hidden=false;const gyro='DeviceOrientationEvent' in window&&matchMedia('(pointer:coarse)').matches;
-  const label=()=>{const v=VIEWS[VIEW.mode];bt.innerHTML=`View · ${v[0]} <small>${v[1]}</small>`;bt.setAttribute('aria-pressed',VIEW.mode?'true':'false')};label();
-  const askGyro=()=>{if(!gyro||TILT.gyro)return;const R=DeviceOrientationEvent.requestPermission,on=()=>{TILT.gyro=true;TILT.b0=null;addEventListener('deviceorientation',onOrient)};
-    if(typeof R==='function')R.call(DeviceOrientationEvent).then(r=>{if(r==='granted')on()}).catch(()=>{});else on()};
-  bt.addEventListener('click',e=>{e.stopPropagation();VIEW.mode=(VIEW.mode+1)%VIEWS.length;VIEW.t0=performance.now();if(VIEW.mode)askGyro();label()});
-  // pruning works in the front view: touching the tree in another view glides back to front first
-  stage.addEventListener('pointerdown',e=>{if(VIEW.mode&&e.target===C){e.stopPropagation();VIEW.mode=0;label()}},true)}
-setTimeout(setupView,0);
 function frameCam(){if(!BASE||!T)return;fitShadow();if(CAMLOCK)return;const t=frameTarget(),tn=performance.now()/1000,dt=Math.min(1,Math.max(0,tn-camT));camT=tn;
   if(!camState)camState={U:t.U,CX:t.CX};else{const a=1-Math.exp(-dt*0.9);camState.U+=(t.U-camState.U)*a;camState.CX+=(t.CX-camState.CX)*a}
-  U=camState.U;V=U*1.22;G=BASE.floorY-FR*V;CX=camState.CX;applyCam();applyView();const pr=Math.max(0.75,Math.min(2,devicePixelRatio||1)*0.62);if(Math.abs(renderer.getPixelRatio()-pr)>0.01)renderer.setPixelRatio(pr)}
+  U=camState.U;V=U*1.22;G=BASE.floorY-FR*V;CX=camState.CX;applyCam();const pr=Math.max(0.75,Math.min(2,devicePixelRatio||1)*0.62);if(Math.abs(renderer.getPixelRatio()-pr)>0.01)renderer.setPixelRatio(pr)}
 
 /* --- per-frame: sync meshes to the model, animate growth pop-in, falls, cab, smoke, clock; light by the real clock --- */
 let skyKey='';
@@ -861,7 +833,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)catchUp()}
 fit();if(!loadTree()){newTree();planted=lastGrow=Date.now();saveTree()}else catchUp();fit();
 setInterval(status,1000);status();hint('Draw a line to prune','線を引いて剪定');requestAnimationFrame(loop);
 ['dblclick','gesturestart','gesturechange'].forEach(t=>document.addEventListener(t,e=>e.preventDefault(),{passive:false}));
-let lastTap=0;document.addEventListener('touchend',e=>{const t=performance.now();if(t-lastTap<350&&e.target.id!=='boost'&&e.target.id!=='tilt')e.preventDefault();lastTap=t},{passive:false});
+let lastTap=0;document.addEventListener('touchend',e=>{const t=performance.now();if(t-lastTap<350&&e.target.id!=='boost')e.preventDefault();lastTap=t},{passive:false});
 document.getElementById('boost').addEventListener('click',e=>{e.stopPropagation();if(T.done)return;const n0=T.blocks.size;let k=0;SIMT=Date.now();BOOSTB=true;while(T.blocks.size<=n0&&!T.done&&k<80){step();k++}BOOSTB=false;saveTree()});
 window.__dbb={get T(){return T},get sc(){return {scene,sun,hemi,renderer,cam,fit,saveTree}},step,newTree,cutLine,rectScreen,setNow:v=>{now=v},lockCam:v=>{CAMLOCK=v},draw,THREE};
 </script>
